@@ -38,7 +38,8 @@
     "pointer": "node scripts/pointer.mjs",
     "scroll": "node scripts/scroll.mjs",
     "copy": "node scripts/copy.mjs",
-    "atoms": "node scripts/atoms.mjs"
+    "atoms": "node scripts/atoms.mjs",
+    "prerelease": "pnpm test"
   },
   "peerDependencies": {
     "prosemirror-model": "^1.25.0",
