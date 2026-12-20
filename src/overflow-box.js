@@ -15,7 +15,7 @@
  * @packageDocumentation
  */
 
-import { openedAt, pointAt, posAt } from './slice-renderer.js';
+import { openedAt, pointAt, posAt, settleAdjoin } from './slice-renderer.js';
 
 /** @import { Node as PMNode } from 'prosemirror-model' */
 /** @import { FillResult, RenderedSlice, SliceRenderer } from './fragmentainer.js' */
@@ -94,6 +94,7 @@ export class OverflowBox {
   show(rendered) {
     this.rendered = rendered;
     this.content.replaceChildren(rendered.fragment);
+    settleAdjoin(this.content);
   }
 
   /**

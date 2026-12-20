@@ -15,7 +15,7 @@
  * - `split` on every element the fragment divides: an ancestor opened at the start (it began on an earlier fragment) or cut at the end (it goes on in a later one).
  * - `end` on a divided piece that holds the box's end (opened at the start only); `start` on one that holds its beginning (cut at the end only). A piece divided at both edges carries neither.
  * - `fragment` on the root of a divided piece, the outermost divided element, a child of the fragment itself.
- * - `adjoin` on the first-child chain after a cut between boxes: the nodes that open where the fragment starts (from `openedAt(doc, from)` to `from`), whose top margin adjoins the cut and is truncated. A fragment starts inside a textblock, as every cut does.
+ * - `adjoin` on the first-child chain after a cut between boxes: the nodes that open where the fragment starts (from `openedAt(doc, from)` to `from`), whose top margin adjoins the cut and is truncated. The renderer knows no style, so a container settles the chain once the slice is in the document (`settleAdjoin`). A fragment starts inside a textblock, as every cut does.
  * The two stylesheets a host adopts for these words are `awaySheet(words)` and `continuationSheet(words)`; `AWAY_SHEET` and `CONTINUATION_SHEET` are the default registry's.
  *
  * ORDINALS. An `ol` the fragment opens shows its items from the live one, its earlier items `away` and so without boxes, so the first displayed `li` gets HTML's own `value` attribute, its ordinal by HTML's algorithm (§4.4.8: the list's `start`, else the count of its items when `reversed`, else 1; an earlier item's `value` resets the count; each item counts one, down when `reversed`), unless it carries a `value` of its own. A `reversed` list cut at the end holds fewer items than the source, and Chromium counts down from the items present, so its first item is numbered the same way.
@@ -118,6 +118,32 @@ export const CONTINUATION_SHEET = continuationSheet();
 export function addWord(el, word, attribute = DEFAULT_WORDS.attribute) {
   const words = (el.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean);
   if (!words.includes(word)) el.setAttribute(attribute, [...words, word].join(' '));
+}
+
+/**
+ * Settle the `adjoin` marks of a slice that is in the document, where its style can be read. The renderer marks every node that opens at the cut, and knows no style: a margin adjoins the cut only through boxes with no top border and no top padding (CSS 2.1 §8.3.1), so a first paragraph inside a padded box keeps its own. From each outermost mark the chain is written again over the elements themselves, the first child of each, what a `toDOM` draws around its content included, and ends at the first box with a top border or a top padding, which is marked.
+ *
+ * A container calls it when it shows a slice, before it measures; `OverflowBox` does. An element outside a document has no computed style, and its chain runs to the end, as the renderer's does. A block formatting context (`overflow: hidden`, `display: flow-root`) ends no chain: its children's margins do not collapse through it either, and are truncated all the same.
+ * @param {Element} root The element the slice was put in.
+ * @param {Partial<Words>} [partial]
+ */
+export function settleAdjoin(root, partial) {
+  const words = registry(partial);
+  const { attribute, adjoin } = words;
+  const mark = carrying(words, adjoin);
+  const tops = [...root.querySelectorAll(mark)].filter((el) => !el.parentElement?.closest(mark));
+  for (const top of tops) {
+    for (const el of top.querySelectorAll(mark)) {
+      const left = /** @type {string} */ (el.getAttribute(attribute)).split(/\s+/).filter((word) => word && word !== adjoin);
+      if (left.length) el.setAttribute(attribute, left.join(' '));
+      else el.removeAttribute(attribute);
+    }
+    for (let el = /** @type {Element | null} */ (top); el; el = el.firstElementChild) {
+      addWord(el, adjoin, attribute);
+      const style = /** @type {Window} */ (el.ownerDocument.defaultView).getComputedStyle(el);
+      if (parseFloat(style.borderTopWidth) > 0 || parseFloat(style.paddingTop) > 0) break;
+    }
+  }
 }
 
 /** @type {WeakMap<Schema, DOMSerializer>} */
