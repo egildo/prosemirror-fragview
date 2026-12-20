@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 (2026-12-20)
 
 - A paragraph that opens a fragment inside a box with a top padding or a top border keeps its top margin. The renderer marks every node that opens at the cut with `adjoin`, and the sheet took the margin off all of them, where a margin adjoins the cut only through boxes it collapses through (CSS 2.1 §8.3.1). `settleAdjoin(root, words)` reads the style once the slice is in the document and ends the chain at the first box with a top padding or border, as Cicero does; it walks the elements, so a wrapper or a title that a `toDOM` draws is read too. `OverflowBox` calls it; a container of your own calls it after it puts a slice in the document and before it measures. The cases are in `test/adjoin.test.js`.
 
